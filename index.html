@@ -124,6 +124,9 @@ label{display:block;font-weight:700;margin:12px 0 6px;font-size:14px;color:var(-
 #phao{position:fixed;inset:0;pointer-events:none;z-index:50}
 .ket-noi{position:fixed;top:8px;left:50%;transform:translateX(-50%);background:var(--do);color:#fff;font-weight:800;padding:6px 14px;border-radius:99px;font-size:13px;z-index:60;display:none}
 .an{display:none!important}
+.hop-nen{position:fixed;inset:0;background:#000a;z-index:80;display:grid;place-items:center;padding:16px}
+.hop{width:100%;max-width:440px;margin:0}
+.chon-bo{margin-bottom:10px;text-align:left}.chon-bo small{display:block;font-size:13px;font-weight:600;opacity:.8}
 </style>
 </head>
 <body>
@@ -425,7 +428,7 @@ async function goi(fn, ...args){
 }
 // Chế độ thử: chạy máy chủ ngay trong trình duyệt, các thẻ chung dữ liệu qua localStorage
 async function taoMayThu(){
-  const code = (await Promise.all(['../src/cau-hoi.gs','../src/cau-hoi-tinh-nang.gs','../src/Code.gs'].map(f => fetch(f).then(r => r.ok ? r.text() : '')))).join('\n');
+  const code = (await Promise.all(['../src/cau-hoi.gs','../src/cau-hoi-tinh-nang.gs','../src/cau-hoi-tho.gs','../src/Code.gs'].map(f => fetch(f).then(r => r.ok ? r.text() : '')))).join('\n');
   const P = {getProperties(){ try { return JSON.parse(localStorage.getItem('dx_thu') || '{}'); } catch(e) { return {}; } },
     getProperty(k){ return this.getProperties()[k] || null; },
     setProperty(k, v){ const o = this.getProperties(); o[k] = v; localStorage.setItem('dx_thu', JSON.stringify(o)); },
@@ -592,7 +595,7 @@ function nvVe(s){
     nhac(nhacDT ? 'cho' : null);
     if (NV.daVe !== khoa) { NV.daVe = khoa;
       man.innerHTML = `<div class="the giua"><div class="mo">Xin chào</div><h1>${esc(s.toi.t)}</h1>${xeSVG(s.toi.x).replace('<svg','<svg class="xe-to"')}
-        <h2 style="margin-top:10px">Đã vào vạch xuất phát!</h2><div class="mo">Chờ quản trò bấm xuất phát nhé…</div>
+        <h2 style="margin-top:10px">Đã vào vạch xuất phát!</h2><div class="mo">Bộ câu hỏi: <b style="color:var(--vang)">${esc(s.van.tenBo || '')}</b></div><div class="mo">Chờ quản trò bấm xuất phát nhé…</div>
         <button class="nut phu" style="margin-top:14px" id="doiXe">Đổi tên / đổi xe</button></div>
         <div class="the"><h2>Các tay đua <span class="mo" id="soTD"></span></h2><div id="dsCho"></div></div>`;
       $('#doiXe').onclick = () => nvManVao();
@@ -702,6 +705,17 @@ async function qtLenh(fn, ...args){
   catch(e) { alert(e.message || 'Không kết nối được'); }
   finally { QT.dangGoi = false; }
 }
+// Chọn bộ câu hỏi khi tạo ván mới
+const BO = [['sales','🛒 Bán hàng','Sản phẩm AMIKA, 60% câu tính năng → lợi ích'],['tho','🔧 Thợ kỹ thuật','Kiến thức detailing: rửa, đánh bóng, ceramic, PPF, nội thất'],['tron','🔀 Trộn cả hai','Nửa câu thợ, nửa câu bán hàng']];
+function qtVanMoi(canhBao){
+  const cu = QT.s && QT.s.van && QT.s.van.bo;
+  const h = document.createElement('div'); h.className = 'hop-nen';
+  h.innerHTML = `<div class="the hop"><h2>Chọn bộ câu hỏi</h2>${canhBao ? `<div class="mo" style="margin-bottom:10px">⚠ ${canhBao}</div>` : ''}
+    ${BO.map(([k, t, m]) => `<button class="nut ${k === cu ? '' : 'phu'} chon-bo" data-k="${k}"><div>${t}</div><small>${m}</small></button>`).join('')}
+    <button class="nut phu" id="huyBo" style="margin-top:6px">Huỷ</button></div>`;
+  document.body.appendChild(h);
+  h.onclick = e => { const b = e.target.closest('.chon-bo'); if (b) { h.remove(); qtLenh('qtTaoVan', b.dataset.k); } else if (e.target === h || e.target.id === 'huyBo') h.remove(); };
+}
 function qtVe(s){
   QT.s = s;
   const khoa = s.pha + ':' + (s.van ? s.van.id + ':' + s.van.cau : '') + ':' + (s.pha === 'hoi' && bayGio() < s.van.batDau ? 'dem' : '');
@@ -709,8 +723,8 @@ function qtVe(s){
   if (s.pha === 'khong' || (s.pha === 'xong' && false)) {
     nhac(null);
     man.innerHTML = `<div class="the giua" style="max-width:560px;margin:30px auto"><h1>Sẵn sàng tổ chức cuộc đua?</h1>
-      <p class="mo">20 câu: 7 dễ → 7 trung bình → 6 khó, rút ngẫu nhiên từ ngân hàng câu hỏi về sản phẩm AMIKA.</p>
-      <button class="nut" onclick="qtLenh('qtTaoVan')">🏁 TẠO VÁN MỚI</button></div>`;
+      <p class="mo">20 câu: 7 dễ → 7 trung bình → 6 khó, rút ngẫu nhiên từ bộ câu hỏi anh chọn.</p>
+      <button class="nut" onclick="qtVanMoi()">🏁 TẠO VÁN MỚI</button></div>`;
     return;
   }
   const nutNhacDT = `<button class="nut phu" onclick="qtLenh('qtDatNhac', ${!s.van.nhacDT})">${s.van.nhacDT ? '📱🔊 Nhạc trên điện thoại NV: BẬT' : '📱🔇 Nhạc trên điện thoại NV: TẮT'}</button>`;
@@ -719,9 +733,9 @@ function qtVe(s){
     const link = LINK_CHOI + '?pin=' + s.van.pin + (CHE_DO_THU ? '&thu' : '');
     if (moi) {
       man.innerHTML = `<div class="qt-luoi"><div>
-        <div class="the"><h2>Các tay đua đã vào vạch <span class="mo" id="soTD"></span></h2><div id="dsCho" class="nguoi-cho"></div></div>
+        <div class="the"><div class="mo" style="margin-bottom:6px">Bộ câu hỏi: <b style="color:var(--vang)">${esc(s.van.tenBo || '')}</b></div><h2>Các tay đua đã vào vạch <span class="mo" id="soTD"></span></h2><div id="dsCho" class="nguoi-cho"></div></div>
         <div class="hang-nut"><button class="nut" id="nutXP">🚦 XUẤT PHÁT!</button></div>
-        <div class="hang-nut" style="margin-top:14px">${nutNhacDT}<button class="nut phu" onclick="if(confirm('Tạo ván mới? Mọi người phải vào lại.'))qtLenh('qtTaoVan')">↺ Ván mới</button></div>
+        <div class="hang-nut" style="margin-top:14px">${nutNhacDT}<button class="nut phu" onclick="qtVanMoi('Mọi người phải vào lại.')">↺ Ván mới</button></div>
         </div><div class="the giua"><div class="mo">Quét mã để vào chơi</div><div class="qr" id="qr" style="margin:10px 0"></div>
         <div class="mo">hoặc vào <b>${esc(LINK_CHOI.replace(/^https?:\/\//,''))}</b></div><div class="mo" style="margin-top:12px">MÃ PHÒNG</div><div class="pin-to">${s.van.pin}</div></div></div>`;
       try { const q = qrcode(0, 'M'); q.addData(link); q.make(); $('#qr').innerHTML = q.createSvgTag({cellSize:6, margin:2}); } catch(e) { $('#qr').textContent = link; }
@@ -775,7 +789,7 @@ function qtVe(s){
       const t = s.bxh[0];
       man.innerHTML = `<div class="qt-luoi"><div class="the giua"><h1 style="font-size:34px">🏁 CHUNG CUỘC</h1>
         ${veBuc(s.bxh, -1)}<div class="hang-nut" style="margin-top:16px"><button class="nut" onclick="Phao.ban(250);Am.hieuUng('kenThang')">🎉 Bắn pháo giấy</button>
-        <button class="nut phu" onclick="if(confirm('Tạo ván mới?'))qtLenh('qtTaoVan')">↺ Chơi ván mới</button></div></div>
+        <button class="nut phu" onclick="qtVanMoi()">↺ Chơi ván mới</button></div></div>
         <div class="the"><h2>Bảng xếp hạng chung cuộc</h2>${veBXH(s.bxh, -1)}</div></div>`;
     }
   }
