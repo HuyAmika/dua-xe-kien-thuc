@@ -438,7 +438,7 @@ async function goi(fn, ...args){
 }
 // Chế độ thử: chạy máy chủ ngay trong trình duyệt, các thẻ chung dữ liệu qua localStorage
 async function taoMayThu(){
-  const code = (await Promise.all(['../src/cau-hoi.gs','../src/cau-hoi-tinh-nang.gs','../src/cau-hoi-tho.gs'].concat(Array.from({length:15}, (_, i) => '../src/hoc-vien/m' + String(i + 1).padStart(2, '0') + '.gs'), ['../src/Code.gs']).map(f => fetch(f).then(r => r.ok ? r.text() : '').then(t => { if (/^\s*</.test(t)) return ''; try { new Function(t); return t; } catch(e) { console.warn('bỏ qua', f, e.message); return ''; } })))).join('\n');
+  const code = (await Promise.all(['../src/cau-hoi.gs','../src/cau-hoi-tinh-nang.gs','../src/cau-hoi-tho.gs'].concat(Array.from({length:23}, (_, i) => '../src/hoc-vien/m' + String(i + 1).padStart(2, '0') + '.gs'), ['../src/Code.gs']).map(f => fetch(f).then(r => r.ok ? r.text() : '').then(t => { if (/^\s*</.test(t)) return ''; try { new Function(t); return t; } catch(e) { console.warn('bỏ qua', f, e.message); return ''; } })))).join('\n');
   const P = {getProperties(){ try { return JSON.parse(localStorage.getItem('dx_thu') || '{}'); } catch(e) { return {}; } },
     getProperty(k){ return this.getProperties()[k] || null; },
     setProperty(k, v){ const o = this.getProperties(); o[k] = v; localStorage.setItem('dx_thu', JSON.stringify(o)); },
@@ -731,7 +731,7 @@ async function qtVanMoi(canhBao){
   h.innerHTML = `<div class="the hop hop-cuon"><h2>Chọn bộ câu hỏi</h2>${canhBao ? `<div class="mo" style="margin-bottom:10px">⚠ ${canhBao}</div>` : ''}
     ${d.chung.map(x => nut(x.k, x.t, x.m, x.n)).join('')}
     <div class="nhom-bo">🎓 Kiểm tra theo cấp thợ</div>${d.cap.map(x => nut(x.k, x.t, '', x.n)).join('')}
-    ${[1, 2, 3].map(c => `<div class="nhom-bo">${esc(d.cap[c - 1].t)} — từng module</div>${d.module.filter(m => m.cap === c).map(m => nut(m.k, m.k + ' · ' + m.t, '', m.n)).join('')}`).join('')}
+    ${d.cap.map((_, j) => j + 1).map(c => `<div class="nhom-bo">${esc(d.cap[c - 1].t)} — từng module</div>${d.module.filter(m => m.cap === c).map(m => nut(m.k, m.k + ' · ' + m.t, '', m.n)).join('')}`).join('')}
     <div class="mo" style="margin:6px 0 10px">Kết quả mỗi ván tự lưu vào lịch sử kiểm tra trên ERP (theo số điện thoại người chơi).</div>
     <button class="nut phu" id="huyBo">Huỷ</button></div>`;
   document.body.appendChild(h);
@@ -848,7 +848,7 @@ async function hvManChinh(loi){
     <label>Họ tên</label><input class="o-nhap" id="hvTen" maxlength="40" value="${esc(HV.ten)}" placeholder="Ví dụ: Nguyễn Văn An">
     <label>Số điện thoại <span class="mo" style="font-weight:600">(để lưu kết quả lên hồ sơ học)</span></label><input class="o-nhap" id="hvSdt" inputmode="tel" maxlength="13" value="${esc(HV.sdt)}" placeholder="09xx xxx xxx">
     <div class="loi" id="loi">${esc(loi || '')}</div></div>
-    ${[1, 2, 3].map(c => `<div class="the"><h2>${esc(d.cap[c - 1].t)} <span class="mo">· đạt ${datCap(c)}/${d.module.filter(m => m.cap === c).length}</span></h2><div class="luoi-mod">${d.module.filter(m => m.cap === c).map(the).join('')}</div></div>`).join('')}
+    ${d.cap.map((_, j) => j + 1).map(c => `<div class="the"><h2>${esc(d.cap[c - 1].t)} <span class="mo">· đạt ${datCap(c)}/${d.module.filter(m => m.cap === c).length}</span></h2><div class="luoi-mod">${d.module.filter(m => m.cap === c).map(the).join('')}</div></div>`).join('')}
     <a class="nut phu" href="./" style="display:block;text-align:center;text-decoration:none">🏁 Vào đường đua (thi cùng cả nhóm)</a>`;
   document.querySelectorAll('.o-mod').forEach(b => b.onclick = () => {
     HV.ten = $('#hvTen').value.replace(/\s+/g, ' ').trim(); HV.sdt = $('#hvSdt').value.trim(); luuHV(); ghiSdt(HV.sdt);
