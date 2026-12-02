@@ -438,7 +438,7 @@ async function goi(fn, ...args){
 }
 // Chế độ thử: chạy máy chủ ngay trong trình duyệt, các thẻ chung dữ liệu qua localStorage
 async function taoMayThu(){
-  const code = (await Promise.all(['../src/cau-hoi.gs','../src/cau-hoi-tinh-nang.gs','../src/cau-hoi-tho.gs'].concat(Array.from({length:23}, (_, i) => '../src/hoc-vien/m' + String(i + 1).padStart(2, '0') + '.gs'), ['../src/Code.gs']).map(f => fetch(f).then(r => r.ok ? r.text() : '').then(t => { if (/^\s*</.test(t)) return ''; try { new Function(t); return t; } catch(e) { console.warn('bỏ qua', f, e.message); return ''; } })))).join('\n');
+  const code = (await Promise.all(['../src/cau-hoi.gs','../src/cau-hoi-tinh-nang.gs','../src/cau-hoi-tho.gs'].concat(Array.from({length:25}, (_, i) => '../src/hoc-vien/m' + String(i + 1).padStart(2, '0') + '.gs'), ['../src/Code.gs']).map(f => fetch(f).then(r => r.ok ? r.text() : '').then(t => { if (/^\s*</.test(t)) return ''; try { new Function(t); return t; } catch(e) { console.warn('bỏ qua', f, e.message); return ''; } })))).join('\n');
   const P = {getProperties(){ try { return JSON.parse(localStorage.getItem('dx_thu') || '{}'); } catch(e) { return {}; } },
     getProperty(k){ return this.getProperties()[k] || null; },
     setProperty(k, v){ const o = this.getProperties(); o[k] = v; localStorage.setItem('dx_thu', JSON.stringify(o)); },
