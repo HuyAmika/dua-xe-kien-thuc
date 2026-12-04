@@ -721,10 +721,11 @@ async function qtLenh(fn, ...args){
   finally { QT.dangGoi = false; }
 }
 // Chọn bộ câu hỏi khi tạo ván mới: bộ chung, tổng hợp theo cấp, hoặc từng module của Học viện
-let DS_BO = null;
-async function layDsBo(){ if (!DS_BO) DS_BO = await goi('dsBo'); return DS_BO; }
+let DS_BO = null, DS_BO_QT = null;
+// quản trò (có mật khẩu) thấy cả học phần khóa (Cấp 5 Quản lý cấp trung); trang học viên thì không
+async function layDsBo(mk){ if (mk) { if (!DS_BO_QT) DS_BO_QT = await goi('dsBo', mk); return DS_BO_QT; } if (!DS_BO) DS_BO = await goi('dsBo'); return DS_BO; }
 async function qtVanMoi(canhBao){
-  let d; try { d = await layDsBo(); } catch(e) { return alert(e.message || 'Không kết nối được'); }
+  let d; try { d = await layDsBo(QT.mk); } catch(e) { return alert(e.message || 'Không kết nối được'); }
   const cu = QT.s && QT.s.van && QT.s.van.bo;
   const nut = (k, t, m, n) => `<button class="nut ${k === cu ? '' : 'phu'} chon-bo" data-k="${k}" ${n ? '' : 'disabled'}><div>${esc(t)} <span class="so-cau">${n} câu</span></div>${m ? `<small>${esc(m)}</small>` : ''}</button>`;
   const h = document.createElement('div'); h.className = 'hop-nen';
