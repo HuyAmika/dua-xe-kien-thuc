@@ -283,10 +283,13 @@ const Am = (() => {
   function on(t, dai, out){ const s = ac.createBufferSource(); s.buffer = nhieuBuf; s.connect(out); s.start(t, Math.random() * 1.5, dai + 0.05); return s; }
   function meoTieng(out){ const w = ac.createWaveShaper(); w.curve = meo; w.connect(out); return w; }
   // ---- nhạc cụ ----
-  function kick(t, v, o){ const g = G(o, 0); bao(g, t, v, 0.003, 0.34); O('sine', 165, t, 0.34, g).frequency.exponentialRampToValueAtTime(42, t + 0.13);
-    const c = G(o, 0); bao(c, t, v * 0.4, 0.001, 0.025); on(t, 0.025, L(c, 'highpass', 2500)); }
-  function snare(t, v, o){ const g = G(o, 0); bao(g, t, v, 0.002, 0.22); on(t, 0.22, L(g, 'bandpass', 1900, 0.6));
-    const g2 = G(o, 0); bao(g2, t, v * 0.55, 0.002, 0.1); O('triangle', 210, t, 0.1, g2).frequency.exponentialRampToValueAtTime(130, t + 0.1); }
+  // Trống chỉ còn tiếng trầm (bỏ tiếng "tạch" cao — anh Huy yêu cầu 07/12/2026)
+  function kick(t, v, o){ const g = G(o, 0); bao(g, t, v, 0.003, 0.34); O('sine', 165, t, 0.34, g).frequency.exponentialRampToValueAtTime(42, t + 0.13); }
+  function snare(t, v, o){ const g = G(o, 0); bao(g, t, v * 0.8, 0.002, 0.14); O('triangle', 200, t, 0.14, g).frequency.exponentialRampToValueAtTime(110, t + 0.14);
+    const g2 = G(o, 0); bao(g2, t, v * 0.35, 0.002, 0.12); on(t, 0.12, L(g2, 'lowpass', 700)); }
+  // Nẹt bô: tiếng pô nổ "bụp bụp" khi nhả ga vào số (tiếng trầm, không chát)
+  function netBo(t, v, o){ for (let k = 0; k < 3; k++) { const tt = t + k * 0.075 + Math.random() * 0.02, g = G(o, 0); bao(g, tt, v * (1 - k * 0.2), 0.002, 0.09);
+    on(tt, 0.09, L(meoTieng(G(g, 1)), 'lowpass', 260 + Math.random() * 80, 4)); } }
   function hat(t, v, mo, o){ const dai = mo ? 0.2 : 0.04, g = G(o, 0); bao(g, t, v, 0.001, dai); on(t, dai, L(g, 'highpass', 8000)); }
   function crash(t, v, o){ const g = G(o, 0); bao(g, t, v, 0.002, 1.8); on(t, 1.8, L(g, 'highpass', 4200)); }
   function riser(t, dai, v, o){ const g = G(o, 0); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dai); g.gain.setValueAtTime(0.0001, t + dai + 0.01);
@@ -319,11 +322,9 @@ const Am = (() => {
       if (s % 4 === 0) kick(t, 0.95, o);
       if (s === 4 || s === 12) snare(t, 0.6, o);
       if (bar % 8 === 7 && s >= 8) snare(t, 0.2 + (s - 8) * 0.05, o);            // dồn trống cuối 8 ô nhịp
-      hat(t, s % 4 === 2 ? 0.14 : 0.06, s % 4 === 2, o);
-      if (s === 0 && bar % 8 === 0) crash(t, 0.32, o);
-      if (s === 0 && bar % 8 === 6) riser(t, b * 32, 0.16, o);
       bass(t, goc + [0,0,12,0, 0,12,0,0, 0,0,12,0, 0,12,7,12][s], b * 0.9, s % 4 === 0 ? 0.2 : 0.3, o);
-      if (s === 0 && bar % 2 === 0) dongCo(t, 46, 112, b * 32, 0.05, o);
+      if (s === 0 && bar % 2 === 0) dongCo(t, 46, 112, b * 32, 0.07, o);
+      if (s === 14 && bar % 2 === 1) netBo(t, 0.5, o);                          // nhả ga vào số: nẹt bô
       if (!chu && [0, 3, 6, 10].includes(s)) [goc + 24, goc + 31, goc + 36].forEach(n => lead(t, n, b * 1.5, 0.035, o, 2200));
       if (chu) { const n = RIFF[c * 16 + s]; if (n) lead(t, n, b * 1.8, 0.075, o, 3800); if (s === 0) [goc + 24, goc + 31].forEach(n => lead(t, n, b * 14, 0.025, o, 1500, 0.08)); }
     }},
@@ -333,10 +334,9 @@ const Am = (() => {
       const hop = [[57,60,64],[53,57,60],[52,55,60],[55,59,62]][c];
       if (s % 4 === 0) kick(t, 0.6, o);
       if (s === 4 || s === 12) snare(t, 0.18, o);
-      if (s % 2 === 0) hat(t, s % 4 === 2 ? 0.1 : 0.04, s % 8 === 6, o);
       if (s % 4 === 2) bass(t, goc, b * 1.7, 0.3, o);
       if (s === 0 && bar % 2 === 0) dongCo(t, 30, 33, b * 32, 0.03, o);
-      if (s === 8 && bar % 4 === 3) dongCo(t, 40, 120, b * 6, 0.05, o);
+      if (s === 8 && bar % 4 === 3) { dongCo(t, 40, 120, b * 6, 0.07, o); netBo(t + b * 6, 0.45, o); }
       const k = [0, 3, 6, 10, 12].indexOf(s); if (k >= 0) pluck(t, hop[[0,1,2,1,2][k]] + 12, b * 2.5, 0.05, o);
     }},
     // Về đích: Đô trưởng, kèn đồng chiến thắng
@@ -345,8 +345,7 @@ const Am = (() => {
       const hop = [[60,64,67],[59,62,67],[57,60,64],[57,60,65]][c];
       if (s % 4 === 0) kick(t, 0.85, o);
       if (s === 4 || s === 12) snare(t, 0.5, o);
-      if (s % 2 === 0) hat(t, 0.08, s % 4 === 2, o);
-      if (s === 0) { crash(t, bar % 4 === 0 ? 0.3 : 0.12, o); hop.forEach(n => lead(t, n, b * 15, 0.03, o, 2000, 0.06)); }
+      if (s === 0) { hop.forEach(n => lead(t, n, b * 15, 0.03, o, 2000, 0.06)); }
       if (s % 2 === 0) bass(t, goc + (s % 8 === 6 ? 7 : 0), b * 1.8, 0.28, o);
       const n = KEN[c * 16 + s]; if (n) lead(t, n, b * 2.6, 0.08, o, 4200);
     }}
