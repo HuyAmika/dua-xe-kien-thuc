@@ -283,19 +283,16 @@ const Am = (() => {
   function on(t, dai, out){ const s = ac.createBufferSource(); s.buffer = nhieuBuf; s.connect(out); s.start(t, Math.random() * 1.5, dai + 0.05); return s; }
   function meoTieng(out){ const w = ac.createWaveShaper(); w.curve = meo; w.connect(out); return w; }
   // ---- nhạc cụ ----
-  // Trống chỉ còn tiếng trầm (bỏ tiếng "tạch" cao — anh Huy yêu cầu 07/12/2026)
+  // Nhạc nền chỉ còn trống trầm + bass + giai điệu. Bỏ hi-hat, crash, tiếng động cơ tua thấp (nghe "tạch tạch"), nẹt bô — anh Huy yêu cầu 07/12/2026
   function kick(t, v, o){ const g = G(o, 0); bao(g, t, v, 0.003, 0.34); O('sine', 165, t, 0.34, g).frequency.exponentialRampToValueAtTime(42, t + 0.13); }
   function snare(t, v, o){ const g = G(o, 0); bao(g, t, v * 0.8, 0.002, 0.14); O('triangle', 200, t, 0.14, g).frequency.exponentialRampToValueAtTime(110, t + 0.14);
-    const g2 = G(o, 0); bao(g2, t, v * 0.35, 0.002, 0.12); on(t, 0.12, L(g2, 'lowpass', 700)); }
-  // Nẹt bô: tiếng pô nổ "bụp bụp" khi nhả ga vào số (tiếng trầm, không chát)
-  function netBo(t, v, o){ for (let k = 0; k < 3; k++) { const tt = t + k * 0.075 + Math.random() * 0.02, g = G(o, 0); bao(g, tt, v * (1 - k * 0.2), 0.002, 0.09);
-    on(tt, 0.09, L(meoTieng(G(g, 1)), 'lowpass', 260 + Math.random() * 80, 4)); } }
+ }
   function hat(t, v, mo, o){ const dai = mo ? 0.2 : 0.04, g = G(o, 0); bao(g, t, v, 0.001, dai); on(t, dai, L(g, 'highpass', 8000)); }
   function crash(t, v, o){ const g = G(o, 0); bao(g, t, v, 0.002, 1.8); on(t, 1.8, L(g, 'highpass', 4200)); }
   function riser(t, dai, v, o){ const g = G(o, 0); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dai); g.gain.setValueAtTime(0.0001, t + dai + 0.01);
     const b = L(g, 'bandpass', 300, 3); b.frequency.setValueAtTime(300, t); b.frequency.exponentialRampToValueAtTime(7000, t + dai); on(t, dai, b); }
-  function bass(t, n, dai, v, o){ const g = G(o, 0); bao(g, t, v, 0.004, dai); const lp = L(g, 'lowpass', 1800, 7);
-    lp.frequency.setValueAtTime(1800, t); lp.frequency.exponentialRampToValueAtTime(200, t + dai); O('sawtooth', N(n), t, dai, lp); O('sine', N(n - 12), t, dai, g); }
+  function bass(t, n, dai, v, o){ const g = G(o, 0); bao(g, t, v, 0.008, dai); const lp = L(g, 'lowpass', 900, 1.5);
+    lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(250, t + dai); O('sawtooth', N(n), t, dai, lp); O('sine', N(n - 12), t, dai, g); }
   function lead(t, n, dai, v, o, cat, len){ const g = G(o, 0); bao(g, t, v, len || 0.006, dai); const ws = meoTieng(L(g, 'lowpass', cat || 3400, 1)), pre = G(ws, 0.8);
     [-9, 9].forEach(c => { O('sawtooth', N(n), t, dai, pre).detune.value = c; }); }
   function pluck(t, n, dai, v, o){ const g = G(o, 0); bao(g, t, v, 0.003, dai); const lp = L(g, 'lowpass', 4000, 2); lp.frequency.setValueAtTime(4000, t); lp.frequency.exponentialRampToValueAtTime(500, t + dai);
@@ -323,8 +320,6 @@ const Am = (() => {
       if (s === 4 || s === 12) snare(t, 0.6, o);
       if (bar % 8 === 7 && s >= 8) snare(t, 0.2 + (s - 8) * 0.05, o);            // dồn trống cuối 8 ô nhịp
       bass(t, goc + [0,0,12,0, 0,12,0,0, 0,0,12,0, 0,12,7,12][s], b * 0.9, s % 4 === 0 ? 0.2 : 0.3, o);
-      if (s === 0 && bar % 2 === 0) dongCo(t, 46, 112, b * 32, 0.07, o);
-      if (s === 14 && bar % 2 === 1) netBo(t, 0.5, o);                          // nhả ga vào số: nẹt bô
       if (!chu && [0, 3, 6, 10].includes(s)) [goc + 24, goc + 31, goc + 36].forEach(n => lead(t, n, b * 1.5, 0.035, o, 2200));
       if (chu) { const n = RIFF[c * 16 + s]; if (n) lead(t, n, b * 1.8, 0.075, o, 3800); if (s === 0) [goc + 24, goc + 31].forEach(n => lead(t, n, b * 14, 0.025, o, 1500, 0.08)); }
     }},
@@ -335,8 +330,6 @@ const Am = (() => {
       if (s % 4 === 0) kick(t, 0.6, o);
       if (s === 4 || s === 12) snare(t, 0.18, o);
       if (s % 4 === 2) bass(t, goc, b * 1.7, 0.3, o);
-      if (s === 0 && bar % 2 === 0) dongCo(t, 30, 33, b * 32, 0.03, o);
-      if (s === 8 && bar % 4 === 3) { dongCo(t, 40, 120, b * 6, 0.07, o); netBo(t + b * 6, 0.45, o); }
       const k = [0, 3, 6, 10, 12].indexOf(s); if (k >= 0) pluck(t, hop[[0,1,2,1,2][k]] + 12, b * 2.5, 0.05, o);
     }},
     // Về đích: Đô trưởng, kèn đồng chiến thắng
